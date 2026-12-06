@@ -20,7 +20,7 @@ use std::path::PathBuf;
 
 fn main() {
     let path = std::env::args().nth(1).map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
-    let root = path.canonicalize().unwrap_or(path);
+    let root = scan::tidy_path(path.canonicalize().unwrap_or(path));
     let started = std::time::Instant::now();
     let project = match scan::scan_project(&root) {
         Ok(project) => project,

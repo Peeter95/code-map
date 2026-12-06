@@ -105,7 +105,7 @@ pub struct App {
 fn project_path() -> PathBuf {
     let arg = std::env::args().skip(1).find(|a| !a.starts_with("--"));
     let path = arg.map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
-    path.canonicalize().unwrap_or(path)
+    scan::tidy_path(path.canonicalize().unwrap_or(path))
 }
 
 impl MatchEvent for App {
