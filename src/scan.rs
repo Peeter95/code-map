@@ -49,6 +49,18 @@ pub struct ProjectScan {
     pub used_git: bool,
 }
 
+/// `canonicalize` on Windows returns a verbatim path such as `\\?\C:\code`.
+/// Drop that prefix from plain drive paths so the path reads normally;
+/// Rust's std adds it back by itself when a path gets too long.
+pub fn tidy_path(path: PathBuf) -> PathBuf {
+    if let Some(rest) = path.to_str().and_then(|s| s.strip_prefix(r"\\?\")) {
+        if !rest.starts_with(r"UNC\") {
+            return PathBuf::from(rest);
+        }
+    }
+    path
+}
+
 pub fn scan_project(root: &Path) -> Result<ProjectScan, String> {
     if !root.is_dir() {
         return Err(format!("not a folder: {}", root.display()));

@@ -71,7 +71,12 @@ script_mod! {
         draw_bg +: {color: #x07090c}
         draw_block +: {}
         draw_scene +: {}
-        draw_cube +: {}
+        // No back-face culling: Makepad's D3D11 backend treats clockwise
+        // triangles as front faces while Metal and OpenGL use counter-clockwise,
+        // so with culling on, Windows drew each tower's inside back walls
+        // (towers looked like wedges). The depth buffer hides back faces anyway.
+        // Newer Makepad fixes the winding, so this can go after a4ea2536.
+        draw_cube +: {backface_culling: false}
         draw_label +: {
             color: #xe6ebf0
             text_style: theme.font_regular{font_size: 8.0}

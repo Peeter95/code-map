@@ -18,6 +18,10 @@ const CITY_SIZE: f32 = 10.0;
 const PLATE: f32 = 0.035;
 const CUBE_BUDGET: usize = 250_000;
 const LABELS_3D: usize = 120;
+/// Height of one folder label row in the 3D view, in pixels.
+const LABEL_ROW: f64 = 16.0;
+/// How many rows a 3D label may move down to get clear of labels placed before it.
+const LABEL_NUDGES: usize = 3;
 /// At most this many files show their code on top at once (closest first).
 const CODE_PANELS: usize = 48;
 /// Caps so a zoomed-in view of huge files stays fast: text lines per file,
@@ -86,16 +90,29 @@ impl CodeMap {
         self.draw_scene.draw_abs(cx, rect);
         cx.set_pass_area(&self.pass, self.draw_scene.draw_super.draw_vars.area);
 
-        // biggest folders get labels first
+        // Biggest folders get labels first. A label sits at its folder's centre,
+        // and folders nested in each other share nearly the same centre, so a
+        // label that would cover one already placed moves down a row, and is
+        // dropped if it still collides after LABEL_NUDGES rows.
         label_spots.sort_by(|a: &(f32, usize, Vec3f), b| b.0.total_cmp(&a.0));
-        for (px, index, point) in label_spots.into_iter().take(LABELS_3D) {
-            if let Some(p) = frame.project(point) {
-                let width = (px as f64).clamp(40.0, 260.0);
-                self.labels.push(Label {
-                    rect: Rect { pos: p - dvec2(width * 0.5, 8.0), size: dvec2(width, 16.0) },
-                    text: self.tree.nodes[index].name.clone(),
-                    dim: self.tree.nodes[index].ignored,
-                });
+        let overlaps = |a: &Rect, b: &Rect| {
+            a.pos.x < b.pos.x + b.size.x && b.pos.x < a.pos.x + a.size.x && a.pos.y < b.pos.y + b.size.y && b.pos.y < a.pos.y + a.size.y
+        };
+        let mut placed: Vec<Rect> = Vec::new();
+        for (px, index, point) in label_spots {
+            if placed.len() >= LABELS_3D {
+                break;
+            }
+            let Some(p) = frame.project(point) else { continue };
+            let node = &self.tree.nodes[index];
+            // as wide as draw_labels needs for the whole name, but no wider than the folder
+            let width = (node.name.chars().count() as f64 * 6.0 + 12.0).min((px as f64).clamp(40.0, 260.0));
+            let spot = (0..=LABEL_NUDGES)
+                .map(|row| Rect { pos: p + dvec2(-width * 0.5, row as f64 * LABEL_ROW - 8.0), size: dvec2(width, LABEL_ROW) })
+                .find(|rect| !placed.iter().any(|other| overlaps(rect, other)));
+            if let Some(rect) = spot {
+                placed.push(rect);
+                self.labels.push(Label { rect, text: node.name.clone(), dim: node.ignored });
             }
         }
         if let Some(h) = self.hover {

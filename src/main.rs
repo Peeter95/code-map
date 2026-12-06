@@ -30,6 +30,7 @@ script_mod! {
     startup() do #(App::script_component(vm)){
         ui: Root{
             main_window := Window{
+                window.title: "Code Map"
                 window.inner_size: vec2(1400, 900)
                 pass.clear_color: #x07090c
                 body +: {
@@ -105,7 +106,7 @@ pub struct App {
 fn project_path() -> PathBuf {
     let arg = std::env::args().skip(1).find(|a| !a.starts_with("--"));
     let path = arg.map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
-    path.canonicalize().unwrap_or(path)
+    scan::tidy_path(path.canonicalize().unwrap_or(path))
 }
 
 impl MatchEvent for App {
