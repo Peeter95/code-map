@@ -386,11 +386,19 @@ impl Tree {
     }
 }
 
+/// Smallest title bar for a mid-size folder, in world units. The world is
+/// laid out at the view's size, so at the fit zoom a unit is about a pixel,
+/// and the map draws a folder's name only once its bar is 13 px tall.
+const MIN_HEAD: f64 = 16.0;
+
 /// Width of a folder's side border and height of its title bar, in world units.
 pub fn frame(r: R) -> (f64, f64) {
     let side = r.w.min(r.h);
     let pad = side * 0.012;
-    let head = (side * 0.045).min(r.h * 0.25).max(pad);
+    // Big folders get a bar in proportion to their size. Mid-size ones get at
+    // least MIN_HEAD so their name shows without zooming in; small ones never
+    // give more than 16% of their side to it.
+    let head = (side * 0.045).max(MIN_HEAD.min(side * 0.16)).min(r.h * 0.25).max(pad);
     (pad, head)
 }
 
