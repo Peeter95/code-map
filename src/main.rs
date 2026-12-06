@@ -30,6 +30,7 @@ script_mod! {
     startup() do #(App::script_component(vm)){
         ui: Root{
             main_window := Window{
+                window.title: "Code Map"
                 window.inner_size: vec2(1400, 900)
                 pass.clear_color: #x07090c
                 body +: {
